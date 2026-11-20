@@ -1,0 +1,58 @@
+name: Terraform Plan
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deployment:
+        description: Deployment environment
+        required: true
+        type: choice
+        options: [dev, prod]
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  plan:
+    name: Plan ${{ inputs.deployment || 'dev' }}
+    runs-on: ubuntu-latest
+    env:
+      DEPLOYMENT: ${{ inputs.deployment || 'dev' }}
+      TF_IN_AUTOMATION: true
+    defaults:
+      run:
+        working-directory: deployments/aws/lmr/${{ env.DEPLOYMENT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'sa-east-1' }}
+
+      - name: Terraform Format
+        run: terraform fmt -check -recursive ../../../..
+
+      - name: Terraform Init
+        run: terraform init -backend-config=backend.hcl -input=false
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        run: terraform plan -input=false -lock-timeout=5m -var="aws_region=${{ vars.AWS_REGION || 'sa-east-1' }}" -var="company_name=${{ vars.COMPANY_NAME || 'lmr' }}" -var="vpc_cidr=${{ vars.VPC_CIDR || '10.20.0.0/16' }}" -var="zone_name=${{ vars.ZONE_NAME }}" -var="domain_name=${{ vars.DOMAIN_NAME }}" -var="enable_nat_gateway=${{ vars.ENABLE_NAT_GATEWAY || 'true' }}" -var="enable_execute_command=${{ vars.ENABLE_EXECUTE_COMMAND || 'false' }}" -var="repository_credentials_secret_arn=${{ secrets.GHCR_CREDENTIALS_SECRET_ARN }}" -out=tfplan
+
+      - name: Upload plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan-${{ env.DEPLOYMENT }}
+          path: deployments/aws/lmr/${{ env.DEPLOYMENT }}/tfplan
+          retention-days: 14

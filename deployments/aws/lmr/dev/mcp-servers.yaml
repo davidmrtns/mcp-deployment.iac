@@ -1,0 +1,18 @@
+servers:
+  jira:
+    image: "ghcr.io/ORGANIZATION/mcp-jira:1.0.0"
+    cpu: 256
+    memory: 512
+    desired_count: 1
+    container_port: 8080
+    path_prefix: /jira/mcp
+    health_check_path: /health
+
+  slack:
+    image: "ghcr.io/ORGANIZATION/mcp-slack:1.0.0"
+    cpu: 512
+    memory: 1024
+    desired_count: 1
+    container_port: 8080
+    path_prefix: /slack/mcp
+    health_check_path: /health
