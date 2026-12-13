@@ -8,7 +8,7 @@ on:
         description: Infrastructure stack
         required: true
         type: choice
-        options: [lmr-ecs, lmr-lambda]
+        options: [lmr]
       environment:
         description: Deployment environment
         required: true
@@ -22,9 +22,9 @@ permissions:
 
 jobs:
   plan:
-    name: Plan ${{ inputs.stack || 'lmr-ecs' }} / ${{ inputs.environment || 'dev' }}
+    name: Plan ${{ inputs.stack || 'lmr' }} / ${{ inputs.environment || 'dev' }}
     runs-on: ubuntu-latest
-    environment: ${{ format('{0}-{1}', inputs.stack || 'lmr-ecs', inputs.environment || 'dev') }}
+    environment: ${{ format('{0}-{1}', inputs.stack || 'lmr', inputs.environment || 'dev') }}
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -33,7 +33,7 @@ jobs:
       TF_VAR_environment: ${{ inputs.environment || 'dev' }}
     defaults:
       run:
-        working-directory: deployments/aws/${{ inputs.stack || 'lmr-ecs' }}/${{ inputs.environment || 'dev' }}
+        working-directory: deployments/aws/${{ inputs.stack || 'lmr' }}/${{ inputs.environment || 'dev' }}
     steps:
       - uses: actions/checkout@v4
 

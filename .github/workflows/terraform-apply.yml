@@ -7,7 +7,7 @@ on:
         description: Infrastructure stack
         required: true
         type: choice
-        options: [lmr-ecs, lmr-lambda]
+        options: [lmr]
       environment:
         description: Deployment environment
         required: true
