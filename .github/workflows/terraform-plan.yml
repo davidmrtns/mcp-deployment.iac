@@ -4,11 +4,16 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      deployment:
+      stack:
+        description: Infrastructure stack
+        required: true
+        type: choice
+        options: [lmr-ecs, lmr-lambda]
+      environment:
         description: Deployment environment
         required: true
         type: choice
-        options: [dev, prod]
+        options: [dev]
 
 permissions:
   contents: read
@@ -17,14 +22,18 @@ permissions:
 
 jobs:
   plan:
-    name: Plan ${{ inputs.deployment || 'dev' }}
+    name: Plan ${{ inputs.stack || 'lmr-ecs' }} / ${{ inputs.environment || 'dev' }}
     runs-on: ubuntu-latest
+    environment: ${{ format('{0}-{1}', inputs.stack || 'lmr-ecs', inputs.environment || 'dev') }}
     env:
-      DEPLOYMENT: ${{ inputs.deployment || 'dev' }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       TF_IN_AUTOMATION: true
+      TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+      TF_VAR_environment: ${{ inputs.environment || 'dev' }}
     defaults:
       run:
-        working-directory: deployments/aws/lmr/${{ env.DEPLOYMENT }}
+        working-directory: deployments/aws/${{ inputs.stack || 'lmr-ecs' }}/${{ inputs.environment || 'dev' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,7 +45,13 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION || 'sa-east-1' }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Load Terraform variables
+        env:
+          TF_VARS_JSON: ${{ vars.TF_VARS_JSON || '{}' }}
+          TF_SECRETS_JSON: ${{ secrets.TF_SECRETS_JSON || '{}' }}
+        run: python3 "$GITHUB_WORKSPACE/.github/scripts/load-terraform-vars.py"
 
       - name: Terraform Format
         run: terraform fmt -check -recursive ../../../..
@@ -48,11 +63,4 @@ jobs:
         run: terraform validate
 
       - name: Terraform Plan
-        run: terraform plan -input=false -lock-timeout=5m -var="aws_region=${{ vars.AWS_REGION || 'sa-east-1' }}" -var="company_name=${{ vars.COMPANY_NAME || 'lmr' }}" -var="vpc_cidr=${{ vars.VPC_CIDR || '10.20.0.0/16' }}" -var="zone_name=${{ vars.ZONE_NAME }}" -var="domain_name=${{ vars.DOMAIN_NAME }}" -var="enable_nat_gateway=${{ vars.ENABLE_NAT_GATEWAY || 'true' }}" -var="enable_execute_command=${{ vars.ENABLE_EXECUTE_COMMAND || 'false' }}" -var="repository_credentials_secret_arn=${{ secrets.GHCR_CREDENTIALS_SECRET_ARN }}" -out=tfplan
-
-      - name: Upload plan
-        uses: actions/upload-artifact@v4
-        with:
-          name: terraform-plan-${{ env.DEPLOYMENT }}
-          path: deployments/aws/lmr/${{ env.DEPLOYMENT }}/tfplan
-          retention-days: 14
+        run: terraform plan -input=false -lock-timeout=5m

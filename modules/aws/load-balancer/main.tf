@@ -47,7 +47,8 @@ resource "aws_lb" "this" {
   tags                       = var.tags
 }
 
-resource "aws_lb_listener" "http" {
+resource "aws_lb_listener" "http_redirect" {
+  count             = var.enable_https ? 1 : 0
   load_balancer_arn = aws_lb.this.arn
   port              = 80
   protocol          = "HTTP"
@@ -62,7 +63,24 @@ resource "aws_lb_listener" "http" {
   }
 }
 
+resource "aws_lb_listener" "http" {
+  count             = var.enable_https ? 0 : 1
+  load_balancer_arn = aws_lb.this.arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type = "fixed-response"
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "No MCP route configured"
+      status_code  = "404"
+    }
+  }
+}
+
 resource "aws_lb_listener" "https" {
+  count             = var.enable_https ? 1 : 0
   load_balancer_arn = aws_lb.this.arn
   port              = 443
   protocol          = "HTTPS"

@@ -16,12 +16,26 @@ variable "vpc_cidr" {
 }
 variable "zone_name" {
   type        = string
-  description = "Apex Route 53 hosted zone name, for example empresa.com"
+  description = "Optional apex Route 53 hosted zone name"
+  default     = ""
+}
+
+variable "cloudflare_zone_id" {
+  type        = string
+  description = "Cloudflare Zone ID for davidmrtns.dev"
+  default     = ""
 }
 
 variable "domain_name" {
   type        = string
-  description = "Fully qualified MCP endpoint, for example mcp.empresa.com"
+  description = "Optional fully qualified MCP endpoint"
+  default     = ""
+}
+
+variable "manage_application_dns" {
+  type        = bool
+  description = "Whether this ECS deployment manages the application DNS record."
+  default     = false
 }
 
 variable "repository_credentials_secret_arn" {

@@ -1,0 +1,12 @@
+aws_region         = "us-east-2"
+environment        = "dev"
+company_name       = "lmr"
+domain_name        = "mcp.davidmrtns.dev"
+cloudflare_zone_id = "REPLACE_WITH_CLOUDFLARE_ZONE_ID"
+
+# Optional values shown with their defaults.
+lambda_memory_size = 512
+lambda_timeout     = 60
+log_retention_days = 30
+
+# Set mcp_auth_tokens separately; do not put it in this file.

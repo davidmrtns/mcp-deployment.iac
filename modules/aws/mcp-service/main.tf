@@ -58,7 +58,8 @@ resource "aws_lb_target_group" "this" {
   tags                 = var.tags
 }
 
-resource "aws_lb_listener_rule" "this" {
+resource "aws_lb_listener_rule" "https" {
+  count        = var.enable_https_routes ? 1 : 0
   listener_arn = var.https_listener_arn
   priority     = var.listener_priority
 
@@ -69,7 +70,24 @@ resource "aws_lb_listener_rule" "this" {
 
   condition {
     path_pattern {
-      values = ["${var.path_prefix}", "${var.path_prefix}/*"]
+      values = distinct(["${var.path_prefix}", "${var.path_prefix}/*", var.health_check_path])
+    }
+  }
+}
+
+resource "aws_lb_listener_rule" "http" {
+  count        = var.enable_http_routes ? 1 : 0
+  listener_arn = var.http_listener_arn
+  priority     = var.listener_priority
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.this.arn
+  }
+
+  condition {
+    path_pattern {
+      values = distinct(["${var.path_prefix}", "${var.path_prefix}/*", var.health_check_path])
     }
   }
 }
@@ -200,7 +218,7 @@ resource "aws_ecs_service" "this" {
     rollback = true
   }
 
-  depends_on = [aws_lb_listener_rule.this]
+  depends_on = [aws_lb_listener_rule.https, aws_lb_listener_rule.http]
   tags       = var.tags
 
   lifecycle {

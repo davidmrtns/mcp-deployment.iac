@@ -1,11 +1,7 @@
-output "zone_id" {
-  value = aws_route53_zone.this.zone_id
-}
-
-output "name_servers" {
-  value = aws_route53_zone.this.name_servers
-}
-
 output "certificate_arn" {
-  value = aws_acm_certificate_validation.this.certificate_arn
+  value = aws_acm_certificate.this.arn
+}
+
+output "domain_validation_options" {
+  value = aws_acm_certificate.this.domain_validation_options
 }

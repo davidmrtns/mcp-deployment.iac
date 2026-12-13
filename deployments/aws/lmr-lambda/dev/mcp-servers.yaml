@@ -1,0 +1,8 @@
+servers:
+  advbox:
+    image: "ghcr.io/davidmrtns/advbox.mcp-server:0.1.0-lambda"
+    path_prefix: /mcp
+    environment:
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      ADVBOX_API_URL: "https://app.advbox.com.br/api/v1"

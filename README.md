@@ -111,6 +111,8 @@ The ECS execution role receives permission only for the configured registry secr
 
 ## Route 53 and TLS
 
+For testing without a domain, leave `zone_name` and `domain_name` empty. Terraform omits Route 53 and ACM, creates a CloudFront Distribution with a built-in HTTPS endpoint, and exposes the MCP routes through it.
+
 The DNS module creates:
 
 1. A public hosted zone for `zone_name`.
@@ -129,6 +131,29 @@ After apply, add the `route53_name_servers` output to the domain registrar. If t
 
 The ACM certificate and ALB must use the same AWS region.
 
+## HTTPS without a custom domain
+
+Terraform also creates a CloudFront Distribution whose `*.cloudfront.net` hostname provides HTTPS automatically. No ACM certificate or Route 53 zone is required.
+
+CloudFront forwards MCP-compatible methods and headers to the HTTP ALB origin. It disables caching and forwards viewer headers so MCP initialization and streaming requests reach ECS directly.
+
+After apply, use:
+
+```bash
+terraform output -raw cloudfront_https_url
+terraform output -raw cloudfront_domain_name
+```
+
+Test the MCP health route:
+
+```bash
+curl -i "https://d111111abcdef8.cloudfront.net/health/ready"
+```
+
+The deployment automatically adds the CloudFront and ALB hostnames to `ALLOWED_HOSTS` and the CloudFront HTTPS URL to `ALLOWED_ORIGINS` for every MCP service.
+
+CloudFront is intended as the temporary test endpoint. A custom domain with ACM and Route 53 is recommended for stable production URLs.
+
 ## Deployment variables
 
 Terraform variables currently defined by both `dev` and `prod` deployments:
@@ -137,8 +162,8 @@ Terraform variables currently defined by both `dev` and `prod` deployments:
 - `environment`: deployment environment; default `dev` or `prod`.
 - `company_name`: company identifier; default `lmr`.
 - `vpc_cidr`: VPC CIDR; dev defaults to `10.20.0.0/16`, prod to `10.21.0.0/16`.
-- `zone_name`: required Route 53 apex zone.
-- `domain_name`: required complete MCP hostname.
+- `zone_name`: optional Route 53 apex zone; leave empty for HTTP-only testing.
+- `domain_name`: optional complete MCP hostname; leave empty for HTTP-only testing.
 - `repository_credentials_secret_arn`: optional GHCR registry credential ARN.
 - `enable_nat_gateway`: creates the NAT gateway; default `true`.
 - `enable_execute_command`: enables ECS Exec; default `false`.

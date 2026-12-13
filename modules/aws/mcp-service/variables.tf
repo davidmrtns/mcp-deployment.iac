@@ -46,7 +46,20 @@ variable "alb_security_group_id" {
   type = string
 }
 variable "https_listener_arn" {
-  type = string
+  type    = string
+  default = ""
+}
+variable "http_listener_arn" {
+  type    = string
+  default = ""
+}
+variable "enable_http_routes" {
+  type    = bool
+  default = false
+}
+variable "enable_https_routes" {
+  type    = bool
+  default = false
 }
 variable "environment" {
   type    = map(string)
